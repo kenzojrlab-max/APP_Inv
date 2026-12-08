@@ -123,7 +123,7 @@ const App: React.FC = () => {
       });
       const logsQuery = query(collection(db, 'logs'), orderBy('timestamp', 'desc'), limit(100));
       unsubscribeLogs = onSnapshot(logsQuery, (snapshot) => {
-        setLogs(snapshot.docs.map(d => d.data() as Log));
+        setLogs(snapshot.docs.map(d => ({ ...(d.data() as Log), id: d.id })));
       });
     }
 
