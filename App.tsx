@@ -500,7 +500,7 @@ const App: React.FC = () => {
           )}
           {currentView === 'admin' && user.permissions.isAdmin && (
             <AdminPanel
-              users={users} logs={logs} assets={assets} config={config}
+              currentUser={user} users={users} logs={logs} assets={assets} config={config}
               onUpdateConfig={handleUpdateConfig} onAddUser={handleAddUser}
               onUpdateUser={handleUpdateUser} onDeleteUser={handleDeleteUser}
               onRestoreAsset={handleRestoreAsset} onPermanentDeleteAsset={handlePermanentDeleteAsset}

@@ -3,15 +3,17 @@ import { User, Log, AppConfig, CustomField, CustomFieldType, Asset } from '../ty
 import {
   Database, FileText, Trash2, Plus, Save, Edit2, List,
   CheckSquare, X, RotateCcw, EyeOff, Eye, Image as ImageIcon, Settings,
-  Users
+  Users, Wand2
 } from 'lucide-react';
 import UsersTab from './admin/UsersTab';
 import LogsTab from './admin/LogsTab';
 import TrashTab from './admin/TrashTab';
+import HarmonizeTab from './admin/HarmonizeTab';
 import ConfirmDialog from './shared/ConfirmDialog';
 import { useToast } from '../hooks/useToast';
 
 interface AdminPanelProps {
+  currentUser: User;
   users: User[];
   logs: Log[];
   assets: Asset[];
@@ -25,11 +27,11 @@ interface AdminPanelProps {
   onEmptyTrash: () => Promise<void>;
 }
 
-type MainTab = 'identity' | 'structure' | 'users' | 'logs' | 'trash';
+type MainTab = 'identity' | 'structure' | 'users' | 'names' | 'logs' | 'trash';
 type StructureSubTab = 'fields' | 'lists';
 
 const AdminPanel: React.FC<AdminPanelProps> = ({
-  users, logs, assets, config, onUpdateConfig, onAddUser, onUpdateUser, onDeleteUser,
+  currentUser, users, logs, assets, config, onUpdateConfig, onAddUser, onUpdateUser, onDeleteUser,
   onRestoreAsset, onPermanentDeleteAsset, onEmptyTrash
 }) => {
   const toast = useToast();
@@ -283,6 +285,10 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
         <button onClick={() => setActiveTab('users')}
           className={`whitespace-nowrap pb-2 px-4 transition-colors flex-shrink-0 ${activeTab === 'users' ? 'border-b-2 border-edc-orange text-edc-orange font-bold' : 'text-gray-500 hover:text-gray-700'}`}>
           <Users size={18} className="inline mr-2"/> Utilisateurs
+        </button>
+        <button onClick={() => setActiveTab('names')}
+          className={`whitespace-nowrap pb-2 px-4 transition-colors flex-shrink-0 ${activeTab === 'names' ? 'border-b-2 border-edc-orange text-edc-orange font-bold' : 'text-gray-500 hover:text-gray-700'}`}>
+          <Wand2 size={18} className="inline mr-2"/> Harmoniser les noms
         </button>
         <button onClick={() => setActiveTab('logs')}
           className={`whitespace-nowrap pb-2 px-4 transition-colors flex-shrink-0 ${activeTab === 'logs' ? 'border-b-2 border-edc-orange text-edc-orange font-bold' : 'text-gray-500 hover:text-gray-700'}`}>
@@ -646,6 +652,11 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* ================= USERS (delegated) ================= */}
       {activeTab === 'users' && (
         <UsersTab users={users} onAddUser={onAddUser} onUpdateUser={onUpdateUser} onDeleteUser={onDeleteUser} />
+      )}
+
+      {/* ================= HARMONISATION DES NOMS ================= */}
+      {activeTab === 'names' && (
+        <HarmonizeTab assets={assets} currentUser={currentUser} />
       )}
 
       {/* ================= LOGS (delegated) ================= */}

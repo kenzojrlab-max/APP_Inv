@@ -130,3 +130,32 @@ export async function bulkImport(
   await addLog(user, 'CONFIG', `Import Excel : ${count} elements par ${actorName}.`);
   return count;
 }
+
+/**
+ * Harmonise un nom (detenteur ou porte) : tous les biens donnes recoivent la meme valeur.
+ * Une ligne de log par groupe, avec les anciennes ecritures.
+ */
+export async function harmonizeField(
+  field: 'holder' | 'door',
+  target: string,
+  assetsToUpdate: Asset[],
+  oldValues: string[],
+  user: User
+): Promise<number> {
+  if (!assetsToUpdate.length) return 0;
+  const BATCH_SIZE = 450;
+  for (let i = 0; i < assetsToUpdate.length; i += BATCH_SIZE) {
+    const batch = writeBatch(db);
+    assetsToUpdate.slice(i, i + BATCH_SIZE).forEach(a => batch.update(doc(db, 'assets', a.id), { [field]: target }));
+    await batch.commit();
+  }
+  const label = field === 'holder' ? 'Detenteur' : 'Porte';
+  const others = oldValues.filter(v => v !== target).map(v => `"${v}"`).join(', ');
+  await addLog(
+    user, 'UPDATE',
+    `Harmonisation ${label} par ${getUserDisplayName(user)} : ${others} -> "${target}" (${assetsToUpdate.length} biens)`,
+    'HARMONISATION',
+    [{ field, before: others, after: target }]
+  );
+  return assetsToUpdate.length;
+}
