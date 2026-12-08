@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
+import { getFunctions } from "firebase/functions";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
 export const firebaseConfig = {
@@ -36,3 +37,5 @@ if (typeof window !== 'undefined') {
 
 export const db = getFirestore(app);
 export const auth = getAuth(app);
+// La region doit correspondre a celle declaree dans functions/index.js
+export const functions = getFunctions(app, 'us-central1');

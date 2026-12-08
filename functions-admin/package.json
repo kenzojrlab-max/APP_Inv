@@ -1,0 +1,16 @@
+{
+  "name": "functions-admin",
+  "description": "Cloud Functions d'administration - EDC Panorama",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "deploy": "firebase deploy --only functions:admin"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.1.1"
+  }
+}

@@ -7,6 +7,7 @@ import ConfirmDialog from './components/shared/ConfirmDialog';
 const Dashboard = lazy(() => import('./components/Dashboard'));
 const AssetManager = lazy(() => import('./components/AssetManager'));
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
+const HolderSheets = lazy(() => import('./components/HolderSheets'));
 const AiAssistant = lazy(() => import('./components/AiAssistant'));
 import { useToast } from './hooks/useToast';
 import { getUserDisplayName } from './utils/formatters';
@@ -16,7 +17,7 @@ import * as userService from './services/userService';
 import { saveConfig } from './services/configService';
 import {
   LayoutDashboard, Box, Settings, LogOut, Menu, Palette, Check, Moon, Leaf, Monitor,
-  Briefcase, Lock, Mail, ChevronRight, Loader2, AlertCircle, Zap, Activity, Fan
+  Briefcase, Lock, Mail, ChevronRight, Loader2, AlertCircle, Zap, Activity, Fan, IdCard
 } from 'lucide-react';
 
 import { db, auth } from './firebase';
@@ -40,7 +41,7 @@ const App: React.FC = () => {
   const [logs, setLogs] = useState<Log[]>([]);
   const [config, setConfig] = useState<AppConfig>(INITIAL_CONFIG);
 
-  const [currentView, setCurrentView] = useState<'dashboard' | 'assets' | 'admin'>('dashboard');
+  const [currentView, setCurrentView] = useState<'dashboard' | 'assets' | 'holders' | 'admin'>('dashboard');
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPass, setLoginPass] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -85,12 +86,25 @@ const App: React.FC = () => {
       setIsLoggingIn(false);
     });
 
-    const unsubscribeConfig = onSnapshot(doc(db, 'parametre', 'system_config'), (docSnap) => {
-      if (docSnap.exists()) setConfig(docSnap.data() as AppConfig);
-    });
-
-    return () => { unsubscribeAuth(); unsubscribeConfig(); };
+    return () => { unsubscribeAuth(); };
   }, []);
+
+  // --- 1b. CONFIG LOADING ---
+  // Doit rester APRES l'authentification : les regles Firestore exigent isAuthenticated()
+  // pour lire /parametre. S'abonner avant la restauration de session provoque un
+  // permission-denied qui ferme definitivement le listener (Firestore ne rejoue pas
+  // les erreurs de permission), et l'app resterait bloquee sur INITIAL_CONFIG.
+  useEffect(() => {
+    if (!user) return;
+
+    const unsubscribeConfig = onSnapshot(
+      doc(db, 'parametre', 'system_config'),
+      (docSnap) => { if (docSnap.exists()) setConfig(docSnap.data() as AppConfig); },
+      (err) => { console.error('Erreur de chargement de la configuration:', err); }
+    );
+
+    return () => { unsubscribeConfig(); };
+  }, [user?.id]);
 
   // --- 2. DATA LOADING ---
   useEffect(() => {
@@ -358,6 +372,13 @@ const App: React.FC = () => {
               <Box className="mr-3" size={20} aria-hidden="true" /> Immobilisations
             </button>
           )}
+          {user.permissions.canReadList && (
+            <button onClick={() => setCurrentView('holders')}
+              className={`flex items-center w-full px-4 py-3 rounded transition-colors ${currentView === 'holders' ? 'bg-edc-orange text-white font-semibold' : 'hover:bg-white/10'}`}
+              aria-current={currentView === 'holders' ? 'page' : undefined}>
+              <IdCard className="mr-3" size={20} aria-hidden="true" /> Fiches Détenteur
+            </button>
+          )}
           {user.permissions.isAdmin && (
             <button onClick={() => setCurrentView('admin')}
               className={`flex items-center w-full px-4 py-3 rounded transition-colors ${currentView === 'admin' ? 'bg-edc-orange text-white font-semibold' : 'hover:bg-white/10'}`}
@@ -430,6 +451,11 @@ const App: React.FC = () => {
               <button onClick={() => { setCurrentView('assets'); setMobileMenuOpen(false); }} className="flex items-center px-4 py-3 w-full text-left hover:bg-white/5 rounded">
                 <Box size={18} className="mr-3 opacity-70" aria-hidden="true"/> Immobilisations
               </button>
+              {user.permissions.canReadList && (
+                <button onClick={() => { setCurrentView('holders'); setMobileMenuOpen(false); }} className="flex items-center px-4 py-3 w-full text-left hover:bg-white/5 rounded">
+                  <IdCard size={18} className="mr-3 opacity-70" aria-hidden="true"/> Fiches Détenteur
+                </button>
+              )}
               {user.permissions.isAdmin && (
                 <button onClick={() => { setCurrentView('admin'); setMobileMenuOpen(false); }} className="flex items-center px-4 py-3 w-full text-left hover:bg-white/5 rounded">
                   <Settings size={18} className="mr-3 opacity-70" aria-hidden="true"/> Parametre
@@ -468,6 +494,9 @@ const App: React.FC = () => {
               onSave={handleSaveAsset} onImport={handleBulkImport} onDelete={handleDeleteAsset}
               isImporting={isImporting}
             />
+          )}
+          {currentView === 'holders' && user.permissions.canReadList && (
+            <HolderSheets assets={assets} config={config} user={user} />
           )}
           {currentView === 'admin' && user.permissions.isAdmin && (
             <AdminPanel

@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Asset, AppConfig } from '../types';
 import { X, Send, Printer, Lightbulb, Minimize2, FileText, Loader2 } from 'lucide-react';
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { httpsCallable } from "firebase/functions";
+import { functions } from "../firebase";
 
 interface AiAssistantProps {
   assets: Asset[];
@@ -97,15 +98,6 @@ const AiAssistant: React.FC<AiAssistantProps> = ({ assets, config }) => {
     setIsTyping(true);
 
     try {
-      const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-
-      if (!apiKey || apiKey === 'PLACEHOLDER') {
-        throw new Error("Cle API introuvable.");
-      }
-
-      const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-
       // Filtrage des donnees sensibles avant envoi - on exclut holder et montants
       const dataContext = assets.map(a =>
         `- [${a.code}] ${a.name} (${a.category}) | Annee: ${a.acquisitionYear} | Date Enreg: ${a.registrationDate} | Loc: ${a.location} | Etat: ${a.state} | Presence: ${a.holderPresence}`
@@ -130,9 +122,10 @@ const AiAssistant: React.FC<AiAssistantProps> = ({ assets, config }) => {
         7. Tu n'as pas acces aux donnees financieres ni aux noms des detenteurs pour des raisons de confidentialite.
       `;
 
-      const result = await model.generateContent(prompt);
-      const response = await result.response;
-      const aiText = response.text();
+      // La cle Gemini reste cote serveur : on passe par une Cloud Function authentifiee.
+      const askPanoramaAi = httpsCallable<{ prompt: string }, { text: string }>(functions, 'askPanoramaAi');
+      const result = await askPanoramaAi({ prompt });
+      const aiText = result.data.text;
       const isReport = aiText.length > 200 || aiText.includes('##') || aiText.includes('|');
 
       setMessages(prev => [...prev, { 
@@ -145,8 +138,18 @@ const AiAssistant: React.FC<AiAssistantProps> = ({ assets, config }) => {
     } catch (error: any) {
       console.error("Erreur IA:", error);
       let errorMsg = "Une erreur est survenue.";
-      if (error.message?.includes('429')) errorMsg = "Trop de demandes. Veuillez patienter une minute.";
-      
+      const code: string = error?.code ?? '';
+
+      if (code === 'functions/unauthenticated') {
+        errorMsg = "Session expiree. Veuillez vous reconnecter.";
+      } else if (code === 'functions/invalid-argument') {
+        errorMsg = "Demande invalide ou trop volumineuse.";
+      } else if (code === 'functions/resource-exhausted' || error.message?.includes('429')) {
+        errorMsg = "Trop de demandes. Veuillez patienter une minute.";
+      } else if (code === 'functions/internal' || code === 'functions/unavailable') {
+        errorMsg = "Le service d'IA est momentanement indisponible.";
+      }
+
       setMessages(prev => [...prev, { 
         id: Date.now().toString(), 
         role: 'ai', 
