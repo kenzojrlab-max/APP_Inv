@@ -71,7 +71,7 @@ async function loadLogo(src: string): Promise<string | null> {
 /** Genere et telecharge la fiche PDF d'un detenteur ou d'une porte. */
 export async function downloadSheetPdf(group: SheetGroup, mode: SheetMode, config: AppConfig, generatedBy: string) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const margin = 12;
@@ -96,6 +96,7 @@ export async function downloadSheetPdf(group: SheetGroup, mode: SheetMode, confi
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.setTextColor(...orange);
+  doc.setFontSize(mode === 'holder' ? 16 : 14);
   doc.text(mode === 'holder' ? 'FICHE DÉTENTEUR' : 'FICHE PORTE / BUREAU', pageW - margin, 16, { align: 'right' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -138,11 +139,11 @@ export async function downloadSheetPdf(group: SheetGroup, mode: SheetMode, confi
     ]),
     foot: [['', '', '', '', '', '', 'TOTAL', formatAmount(group.total)]],
     showFoot: 'lastPage',
-    styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, overflow: 'linebreak' },
+    styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 1.5, overflow: 'linebreak' },
     headStyles: { fillColor: blue, textColor: 255, fontStyle: 'bold' },
     footStyles: { fillColor: [240, 240, 240], textColor: 20, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [247, 249, 252] },
-    columnStyles: { 0: { cellWidth: 9, halign: 'center' }, 1: { cellWidth: 38 }, 7: { halign: 'right', cellWidth: 30 } },
+    columnStyles: { 0: { cellWidth: 8, halign: 'center' }, 1: { cellWidth: 30 }, 7: { halign: 'right', cellWidth: 25 } },
   });
 
   // --- Signatures ---
