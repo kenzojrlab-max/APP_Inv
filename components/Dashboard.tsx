@@ -4,7 +4,8 @@ import {
   PieChart, Pie, Cell, LineChart, Line 
 } from 'recharts';
 import { Asset } from '../types';
-import { BarChart3 } from 'lucide-react';
+import { BarChart3, ChevronRight } from 'lucide-react';
+import ValueByYearModal from './dashboard/ValueByYearModal';
 
 interface DashboardProps {
   assets: Asset[];
@@ -35,7 +36,25 @@ const AXIS_OPTIONS = [
   { value: 'holderPresence', label: 'Présence Détenteur' },
 ];
 
+/** Valeur d'un bien : champ Montant, sinon un attribut personnalise de type prix/valeur. */
+function assetValue(asset: Asset): number {
+  if (asset.amount !== undefined && asset.amount !== null) {
+    const n = Number(asset.amount);
+    return isNaN(n) ? 0 : n;
+  }
+  if (asset.customAttributes) {
+    const amountKey = Object.keys(asset.customAttributes).find(k => /prix|valeur|montant|cout|cost|price|value/i.test(k));
+    if (amountKey) {
+      const clean = String(asset.customAttributes[amountKey]).replace(/[^0-9.,-]/g, '').replace(',', '.');
+      const val = parseFloat(clean);
+      return isNaN(val) ? 0 : val;
+    }
+  }
+  return 0;
+}
+
 const Dashboard: React.FC<DashboardProps> = ({ assets }) => {
+  const [showValueByYear, setShowValueByYear] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [windowWidth, setWindowWidth] = useState(0);
 
@@ -59,23 +78,7 @@ const Dashboard: React.FC<DashboardProps> = ({ assets }) => {
       const goodCondition = activeAssets.filter(a => a.state === 'Bon état').length;
       const badCondition = activeAssets.filter(a => ['Défectueux', 'Déprécié', 'Retiré'].includes(a.state)).length;
 
-      const totalValue = activeAssets.reduce((sum, asset) => {
-        if (asset.amount !== undefined && asset.amount !== null) {
-             return sum + Number(asset.amount);
-        }
-        let val = 0;
-        if (asset.customAttributes) {
-             const amountKey = Object.keys(asset.customAttributes).find(k => 
-                /prix|valeur|montant|cout|cost|price|value/i.test(k)
-             );
-             if (amountKey) {
-                 const raw = String(asset.customAttributes[amountKey]);
-                 const clean = raw.replace(/[^0-9.,-]/g, '').replace(',', '.');
-                 val = parseFloat(clean);
-             }
-        }
-        return sum + (isNaN(val) ? 0 : val);
-      }, 0);
+      const totalValue = activeAssets.reduce((sum, asset) => sum + assetValue(asset), 0);
 
       return { totalAssets, goodCondition, badCondition, totalValue };
   }, [activeAssets]);
@@ -147,13 +150,17 @@ const Dashboard: React.FC<DashboardProps> = ({ assets }) => {
           <p className="text-3xl font-bold text-gray-800">{kpis.totalAssets}</p>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500 min-w-0 break-words">
+        <button type="button" onClick={() => setShowValueByYear(true)} title="Voir la valeur par année"
+          className="text-left bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500 min-w-0 break-words hover:shadow-lg hover:bg-yellow-50/40 transition group focus:outline-none focus:ring-2 focus:ring-yellow-400">
           <p className="text-gray-500 text-sm uppercase">Valeur Patrimoine</p>
           <p className="text-xl md:text-2xl lg:text-2xl font-bold text-yellow-600 leading-tight whitespace-normal">
              {new Intl.NumberFormat('fr-FR', { style: 'decimal', maximumFractionDigits: 0 }).format(kpis.totalValue)} 
              <span className="text-sm text-gray-500 ml-1">FCFA</span>
           </p>
-        </div>
+          <p className="mt-1 text-xs text-yellow-700 flex items-center gap-0.5 opacity-70 group-hover:opacity-100">
+            Détail par année <ChevronRight size={12} />
+          </p>
+        </button>
 
         <div className="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500 min-w-0">
           <p className="text-gray-500 text-sm uppercase">Bon État</p>
@@ -306,6 +313,9 @@ const Dashboard: React.FC<DashboardProps> = ({ assets }) => {
          </p>
       </div>
 
+      {showValueByYear && (
+        <ValueByYearModal assets={activeAssets} valueOf={assetValue} onClose={() => setShowValueByYear(false)} />
+      )}
     </div>
   );
 };
