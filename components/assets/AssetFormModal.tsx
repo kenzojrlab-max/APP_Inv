@@ -2,6 +2,7 @@ import React from 'react';
 import { Asset, AppConfig, User } from '../../types';
 import { X, Save } from 'lucide-react';
 import UnitSelect from '../shared/UnitSelect';
+import HolderSelect from '../shared/HolderSelect';
 
 interface AssetFormModalProps {
   isOpen: boolean;
@@ -148,9 +149,8 @@ const AssetFormModal: React.FC<AssetFormModalProps> = ({
             {/* Holder */}
             {fields.holder?.isVisible && (
               <div>
-                <label className="block text-sm font-medium text-gray-700">{fields.holder.label}</label>
-                <input readOnly={isDisabledUpdate} type="text" value={formData.holder} onChange={e => onInputChange('holder', e.target.value)}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 read-only:bg-gray-100 read-only:text-gray-500" />
+                <label htmlFor="field-holder" className="block text-sm font-medium text-gray-700">{fields.holder.label}</label>
+                <HolderSelect id="field-holder" readOnly={isDisabledUpdate} value={formData.holder || ''} onChange={v => onInputChange('holder', v)} user={user} />
               </div>
             )}
 

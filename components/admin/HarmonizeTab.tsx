@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Asset, User } from '../../types';
 import { Wand2, UserRound, DoorOpen, AlertTriangle, CheckCircle2, Loader2, Building2 } from 'lucide-react';
 import UnitHarmonize from './UnitHarmonize';
+import HolderStaffMatch from './HolderStaffMatch';
 import { useToast } from '../../hooks/useToast';
 import ConfirmDialog from '../shared/ConfirmDialog';
 import { findNameGroups, assetsToRename, cleanName, HarmonizeField, NameGroup } from '../../utils/nameHarmonize';
@@ -113,6 +114,11 @@ const HarmonizeTab: React.FC<HarmonizeTabProps> = ({ assets, currentUser }) => {
           </button>
         ))}
       </div>
+
+      {field === 'holder' && <HolderStaffMatch assets={assets} currentUser={currentUser} />}
+      {field === 'holder' && groups.length > 0 && (
+        <h4 className="font-semibold text-gray-800 mb-2">Autres écritures différentes du même nom</h4>
+      )}
 
       {field === 'unit' ? (
         <UnitHarmonize assets={assets} currentUser={currentUser} />

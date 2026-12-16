@@ -3,12 +3,13 @@ import { User, Log, AppConfig, CustomField, CustomFieldType, Asset } from '../ty
 import {
   Database, FileText, Trash2, Plus, Save, Edit2, List,
   CheckSquare, X, RotateCcw, EyeOff, Eye, Image as ImageIcon, Settings,
-  Users, Wand2
+  Users, Wand2, IdCard
 } from 'lucide-react';
 import UsersTab from './admin/UsersTab';
 import LogsTab from './admin/LogsTab';
 import TrashTab from './admin/TrashTab';
 import HarmonizeTab from './admin/HarmonizeTab';
+import PersonnelTab from './admin/PersonnelTab';
 import ConfirmDialog from './shared/ConfirmDialog';
 import { useToast } from '../hooks/useToast';
 
@@ -27,7 +28,7 @@ interface AdminPanelProps {
   onEmptyTrash: () => Promise<void>;
 }
 
-type MainTab = 'identity' | 'structure' | 'users' | 'names' | 'logs' | 'trash';
+type MainTab = 'identity' | 'structure' | 'users' | 'staff' | 'names' | 'logs' | 'trash';
 type StructureSubTab = 'fields' | 'lists';
 
 const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -285,6 +286,10 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
         <button onClick={() => setActiveTab('users')}
           className={`whitespace-nowrap pb-2 px-4 transition-colors flex-shrink-0 ${activeTab === 'users' ? 'border-b-2 border-edc-orange text-edc-orange font-bold' : 'text-gray-500 hover:text-gray-700'}`}>
           <Users size={18} className="inline mr-2"/> Utilisateurs
+        </button>
+        <button onClick={() => setActiveTab('staff')}
+          className={`whitespace-nowrap pb-2 px-4 transition-colors flex-shrink-0 ${activeTab === 'staff' ? 'border-b-2 border-edc-orange text-edc-orange font-bold' : 'text-gray-500 hover:text-gray-700'}`}>
+          <IdCard size={18} className="inline mr-2"/> Personnel
         </button>
         <button onClick={() => setActiveTab('names')}
           className={`whitespace-nowrap pb-2 px-4 transition-colors flex-shrink-0 ${activeTab === 'names' ? 'border-b-2 border-edc-orange text-edc-orange font-bold' : 'text-gray-500 hover:text-gray-700'}`}>
@@ -652,6 +657,11 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* ================= USERS (delegated) ================= */}
       {activeTab === 'users' && (
         <UsersTab users={users} onAddUser={onAddUser} onUpdateUser={onUpdateUser} onDeleteUser={onDeleteUser} />
+      )}
+
+      {/* ================= REFERENTIEL DU PERSONNEL ================= */}
+      {activeTab === 'staff' && (
+        <PersonnelTab currentUser={currentUser} />
       )}
 
       {/* ================= HARMONISATION DES NOMS ================= */}

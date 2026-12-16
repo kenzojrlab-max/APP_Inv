@@ -94,3 +94,12 @@ export interface AppConfig {
   customFields: CustomField[]; // Schema definition
   coreFields?: CoreFieldConfig[];
 }
+// --- Referentiel du personnel (detenteurs) ---
+export interface Employee {
+  id: string;
+  name: string;          // nom affiche et enregistre comme detenteur, ex. "NGASSA KWEDI Georges Junior"
+  matricule?: string;
+  unit?: string;         // sous-direction ou direction officielle
+  site?: string;
+  createdAt?: number;
+}
