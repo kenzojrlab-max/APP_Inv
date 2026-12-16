@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Search, X, AlertTriangle } from 'lucide-react';
 import { searchUnits, officialUnit, UnitOption } from '../../utils/orgUnits';
 
@@ -18,6 +19,10 @@ const UnitSelect: React.FC<UnitSelectProps> = ({ value, onChange, disabled, id, 
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Position du panneau : rendu dans <body> pour ne pas etre coupe par le modal qui defile
+  const [pos, setPos] = useState<{ left: number; width: number; top?: number; bottom?: number; listMax: number } | null>(null);
   const listId = useId();
 
   const results = useMemo(() => searchUnits(query), [query]);
@@ -33,15 +38,47 @@ const UnitSelect: React.FC<UnitSelectProps> = ({ value, onChange, disabled, id, 
 
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false); };
+    const onDoc = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!rootRef.current?.contains(t) && !panelRef.current?.contains(t)) setOpen(false);
+    };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
 
+  // Calcule la place disponible et ouvre vers le haut si le bas manque de place
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return; }
+    const update = () => {
+      const r = buttonRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const margin = 8, header = 52;
+      const below = window.innerHeight - r.bottom - margin;
+      const above = r.top - margin;
+      const width = Math.max(r.width, 280);
+      const left = Math.min(r.left, window.innerWidth - width - margin);
+      if (below < 260 && above > below) {
+        setPos({ left, width, bottom: window.innerHeight - r.top + 4, listMax: Math.min(320, above - header - 4) });
+      } else {
+        setPos({ left, width, top: r.bottom + 4, listMax: Math.min(320, below - header - 4) });
+      }
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => { window.removeEventListener('resize', update); window.removeEventListener('scroll', update, true); };
+  }, [open]);
+
   useEffect(() => { setActive(0); }, [query]);
-  useEffect(() => { if (open) setTimeout(() => inputRef.current?.focus(), 0); }, [open]);
+  useEffect(() => { if (open && pos) inputRef.current?.focus({ preventScroll: true }); }, [open, pos !== null]);
   useEffect(() => {
-    listRef.current?.querySelector<HTMLElement>(`[data-idx="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+    // Fait defiler uniquement la liste (scrollIntoView ferait aussi defiler le modal)
+    const list = listRef.current;
+    const item = list?.querySelector<HTMLElement>(`[data-idx="${active}"]`);
+    if (!list || !item) return;
+    const top = item.offsetTop, bottom = top + item.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
   }, [active]);
 
   const choose = (v: string) => { onChange(v); setOpen(false); setQuery(''); };
@@ -56,7 +93,7 @@ const UnitSelect: React.FC<UnitSelectProps> = ({ value, onChange, disabled, id, 
   let idx = -1;
   return (
     <div ref={rootRef} className="relative">
-      <button type="button" id={id} disabled={disabled} onClick={() => setOpen(o => !o)}
+      <button ref={buttonRef} type="button" id={id} disabled={disabled} onClick={() => setOpen(o => !o)}
         aria-haspopup="listbox" aria-expanded={open}
         className="mt-1 w-full border border-gray-300 rounded-md shadow-sm p-2 bg-white text-left flex items-center gap-2 disabled:bg-gray-100 disabled:text-gray-500">
         <span className={`flex-1 truncate ${value ? 'text-gray-900' : 'text-gray-400'}`} title={value}>{value || placeholder}</span>
@@ -73,15 +110,16 @@ const UnitSelect: React.FC<UnitSelectProps> = ({ value, onChange, disabled, id, 
         </p>
       )}
 
-      {open && (
-        <div className="absolute z-50 mt-1 w-full min-w-[280px] bg-white border border-gray-300 rounded-md shadow-lg">
+      {open && pos && createPortal(
+        <div ref={panelRef} style={{ position: 'fixed', left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, zIndex: 10000 }}
+          className="bg-white border border-gray-300 rounded-md shadow-lg">
           <div className="p-2 border-b relative">
             <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
             <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={onKeyDown}
               placeholder="Rechercher (nom ou sigle : DAG, SDC...)" aria-controls={listId}
               className="w-full border rounded pl-7 pr-2 py-1.5 text-sm" />
           </div>
-          <ul ref={listRef} id={listId} role="listbox" className="max-h-64 overflow-y-auto py-1 text-sm">
+          <ul ref={listRef} id={listId} role="listbox" style={{ maxHeight: Math.max(120, pos.listMax) }} className="relative overflow-y-auto py-1 text-sm">
             {grouped.map(([direction, opts]) => (
               <li key={direction} role="presentation">
                 <p className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">{direction}</p>
@@ -104,7 +142,8 @@ const UnitSelect: React.FC<UnitSelectProps> = ({ value, onChange, disabled, id, 
             ))}
             {!flat.length && <li className="px-3 py-3 text-gray-500 text-center">Aucune unité trouvée.</li>}
           </ul>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
