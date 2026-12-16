@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 
 import { Asset, User, Log, AppConfig, Theme } from './types';
 import { INITIAL_CONFIG } from './constants';
 import ConfirmDialog from './components/shared/ConfirmDialog';
+import LoadingScreen from './components/shared/LoadingScreen';
 
 // Lazy-loaded heavy components
 const Dashboard = lazy(() => import('./components/Dashboard'));
@@ -17,7 +18,7 @@ import * as userService from './services/userService';
 import { saveConfig } from './services/configService';
 import {
   LayoutDashboard, Box, Settings, LogOut, Menu, Palette, Check, Moon, Leaf, Monitor,
-  Briefcase, Lock, Mail, ChevronRight, Loader2, AlertCircle, Zap, Activity, Fan, IdCard
+  Briefcase, Lock, Mail, ChevronRight, Loader2, AlertCircle, Zap, Activity, IdCard
 } from 'lucide-react';
 
 import { db, auth } from './firebase';
@@ -271,15 +272,7 @@ const App: React.FC = () => {
   }, [toast]);
 
   // --- LOADING SCREEN ---
-  if (loading) return (
-    <div className="flex flex-col h-screen items-center justify-center bg-[var(--edc-bg)]" role="status" aria-label="Chargement de l'application">
-      <div className="relative flex items-center justify-center">
-        <div className="absolute w-24 h-24 border-4 border-gray-200 rounded-full border-t-edc-orange animate-spin"></div>
-        <Fan size={64} className="text-edc-blue animate-[spin_1s_linear_infinite]" strokeWidth={2.5} aria-hidden="true" />
-      </div>
-      <p className="mt-4 text-sm font-bold text-[var(--edc-text)] tracking-widest animate-pulse uppercase">Initialisation...</p>
-    </div>
-  );
+  if (loading) return <LoadingScreen />;
 
   // --- LOGIN SCREEN ---
   if (!user) {

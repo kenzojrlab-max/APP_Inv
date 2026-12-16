@@ -15,7 +15,35 @@
     <link rel="stylesheet" href="/index.css">
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Ecran de chargement affiche avant le demarrage de React (remplace au montage) -->
+    <div id="root">
+    <div id="edc-loader" role="status" aria-live="polite">
+      <div class="edc-loader-content">
+        <div class="edc-scanner" aria-hidden="true">
+      <svg viewBox="0 0 132 132" xmlns="http://www.w3.org/2000/svg">
+        <g stroke-width="3.6" fill="none" stroke-linecap="round" stroke="#78aaff">
+          <path d="M13 47 V35 Q13 28 20 28 H33 M99 28 H112 Q119 28 119 35 V47 M119 85 V97 Q119 104 112 104 H99 M33 104 H20 Q13 104 13 97 V85" />
+        </g>
+        <g fill="#f2f7ff">
+          <rect x="26" y="43" width="3" height="46" rx=".6"/><rect x="32" y="43" width="2" height="46" rx=".6"/>
+          <rect x="37" y="43" width="5" height="46" rx=".6"/><rect x="45" y="43" width="1" height="46" rx=".6"/>
+          <rect x="49" y="43" width="3" height="46" rx=".6"/><rect x="55" y="43" width="5" height="46" rx=".6"/>
+          <rect x="63" y="43" width="2" height="46" rx=".6"/><rect x="68" y="43" width="1" height="46" rx=".6"/>
+          <rect x="72" y="43" width="4" height="46" rx=".6"/><rect x="78" y="43" width="2" height="46" rx=".6"/>
+          <rect x="83" y="43" width="6" height="46" rx=".6"/><rect x="92" y="43" width="1" height="46" rx=".6"/>
+          <rect x="96" y="43" width="3" height="46" rx=".6"/><rect x="103" y="43" width="3" height="46" rx=".6"/>
+        </g>
+        <g class="edc-laser" stroke-linecap="round">
+          <path d="M8 66 H124" stroke="#35f6ec" stroke-width="4" />
+          <path d="M8 66 H124" stroke="#d2fffc" stroke-width="1.5" />
+        </g>
+      </svg>
+        </div>
+        <h1 class="edc-loader-title">EDC Panorama</h1>
+        <p class="edc-loader-text">Préparation de votre espace…</p>
+      </div>
+    </div>
+    </div>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

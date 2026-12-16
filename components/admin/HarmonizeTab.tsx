@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Asset, User } from '../../types';
-import { Wand2, UserRound, DoorOpen, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Wand2, UserRound, DoorOpen, AlertTriangle, CheckCircle2, Loader2, Building2 } from 'lucide-react';
+import UnitHarmonize from './UnitHarmonize';
 import { useToast } from '../../hooks/useToast';
 import ConfirmDialog from '../shared/ConfirmDialog';
 import { findNameGroups, assetsToRename, cleanName, HarmonizeField, NameGroup } from '../../utils/nameHarmonize';
@@ -16,12 +17,12 @@ interface Choice { selected: boolean; target: string }
 
 const HarmonizeTab: React.FC<HarmonizeTabProps> = ({ assets, currentUser }) => {
   const toast = useToast();
-  const [field, setField] = useState<HarmonizeField>('holder');
+  const [field, setField] = useState<HarmonizeField | 'unit'>('holder');
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [applying, setApplying] = useState(false);
 
-  const groups = useMemo(() => findNameGroups(assets, field), [assets, field]);
+  const groups = useMemo(() => (field === 'unit' ? [] : findNameGroups(assets, field)), [assets, field]);
 
   // Valeurs par defaut : groupes surs coches, groupes "a verifier" decoches
   useEffect(() => {
@@ -39,7 +40,7 @@ const HarmonizeTab: React.FC<HarmonizeTabProps> = ({ assets, currentUser }) => {
     .filter(g => choices[g.id]?.selected && cleanName(choices[g.id].target))
     .map(g => {
       const target = cleanName(choices[g.id].target);
-      return { group: g, target, toUpdate: assetsToRename(assets, field, g, target) };
+      return { group: g, target, toUpdate: field === 'unit' ? [] : assetsToRename(assets, field, g, target) };
     })
     .filter(p => p.toUpdate.length > 0), [groups, choices, assets, field]);
 
@@ -52,6 +53,7 @@ const HarmonizeTab: React.FC<HarmonizeTabProps> = ({ assets, currentUser }) => {
     let done = 0;
     try {
       for (const p of plan) {
+        if (field === 'unit') break;
         done += await harmonizeField(field, p.target, p.toUpdate, p.group.variants.map(v => v.value), currentUser);
       }
       toast.success(`${plan.length} nom(s) harmonisé(s), ${done} bien(s) mis à jour.`);
@@ -104,7 +106,7 @@ const HarmonizeTab: React.FC<HarmonizeTabProps> = ({ assets, currentUser }) => {
       </p>
 
       <div className="flex gap-2 mb-4" role="tablist">
-        {([['holder', 'Détenteurs', UserRound], ['door', 'Portes', DoorOpen]] as const).map(([f, text, Icon]) => (
+        {([['holder', 'Détenteurs', UserRound], ['door', 'Portes', DoorOpen], ['unit', 'Unités', Building2]] as const).map(([f, text, Icon]) => (
           <button key={f} role="tab" aria-selected={field === f} onClick={() => setField(f)}
             className={`flex items-center gap-2 px-4 py-2 rounded text-sm font-semibold border ${field === f ? 'bg-edc-blue text-white border-edc-blue' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
             <Icon size={16} aria-hidden="true" /> {text}
@@ -112,7 +114,9 @@ const HarmonizeTab: React.FC<HarmonizeTabProps> = ({ assets, currentUser }) => {
         ))}
       </div>
 
-      {!groups.length ? (
+      {field === 'unit' ? (
+        <UnitHarmonize assets={assets} currentUser={currentUser} />
+      ) : !groups.length ? (
         <div className="flex items-center gap-2 text-green-700 bg-green-50 border border-green-200 rounded p-4 text-sm">
           <CheckCircle2 size={18} /> Aucun nom de {label} à harmoniser.
         </div>

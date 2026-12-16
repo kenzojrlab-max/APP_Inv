@@ -222,3 +222,51 @@ body {
   h1, h2, h3, tr, img { page-break-after: avoid; page-break-inside: avoid; }
   .no-print { display: none !important; }
 }
+
+/* ============ ECRAN DE CHARGEMENT EDC PANORAMA ============ */
+#edc-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse 470px 370px at center, #182e56, #0a1630 90%);
+  font-family: "Segoe UI", sans-serif;
+  text-align: center;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+#edc-loader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(166, 191, 238, 0.21) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 360px 280px at 50% calc(50% - 42px), transparent 18%, black 42%, transparent 96%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+#edc-loader .edc-loader-content { position: relative; z-index: 1; padding: 16px; }
+#edc-loader .edc-scanner { width: 132px; height: 132px; margin: auto; position: relative; }
+#edc-loader .edc-scanner svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#edc-loader .edc-laser { animation: edc-scan 1.6s ease-in-out infinite; filter: drop-shadow(0 0 4px #45e9e8); }
+@keyframes edc-scan {
+  0%, 100% { transform: translateY(-23px); }
+  50% { transform: translateY(23px); }
+}
+#edc-loader .edc-loader-title {
+  color: #f6faff;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  margin: 19px 0 8px;
+}
+#edc-loader .edc-loader-text { color: #bbc8e4; font-size: 15px; font-weight: 450; line-height: 1.5; margin: 0; }
+#edc-loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  #edc-loader .edc-laser { animation: none; }
+  #edc-loader { transition: none; }
+}

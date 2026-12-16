@@ -1,6 +1,7 @@
 import React from 'react';
 import { Asset, AppConfig, User } from '../../types';
 import { X, Save } from 'lucide-react';
+import UnitSelect from '../shared/UnitSelect';
 
 interface AssetFormModalProps {
   isOpen: boolean;
@@ -97,9 +98,8 @@ const AssetFormModal: React.FC<AssetFormModalProps> = ({
 
             {/* Unit */}
             <div>
-              <label className="block text-sm font-medium text-gray-700">Unite</label>
-              <input type="text" disabled={isDisabledCreate} value={formData.unit} onChange={e => onInputChange('unit', e.target.value)}
-                className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 bg-white disabled:bg-gray-100 disabled:text-gray-500" />
+              <label htmlFor="field-unit" className="block text-sm font-medium text-gray-700">Unité</label>
+              <UnitSelect id="field-unit" disabled={isDisabledCreate} value={formData.unit || ''} onChange={v => onInputChange('unit', v)} />
             </div>
 
             {/* Amount */}

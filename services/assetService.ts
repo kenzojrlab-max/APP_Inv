@@ -136,7 +136,7 @@ export async function bulkImport(
  * Une ligne de log par groupe, avec les anciennes ecritures.
  */
 export async function harmonizeField(
-  field: 'holder' | 'door',
+  field: 'holder' | 'door' | 'unit',
   target: string,
   assetsToUpdate: Asset[],
   oldValues: string[],
@@ -149,7 +149,7 @@ export async function harmonizeField(
     assetsToUpdate.slice(i, i + BATCH_SIZE).forEach(a => batch.update(doc(db, 'assets', a.id), { [field]: target }));
     await batch.commit();
   }
-  const label = field === 'holder' ? 'Detenteur' : 'Porte';
+  const label = field === 'holder' ? 'Detenteur' : field === 'door' ? 'Porte' : 'Unite';
   const others = oldValues.filter(v => v !== target).map(v => `"${v}"`).join(', ');
   await addLog(
     user, 'UPDATE',
