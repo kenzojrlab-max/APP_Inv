@@ -1,18 +1,18 @@
 import { Employee } from '../types';
 
-const fold = (s: string) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fold = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const nameTokens = (s: string) => fold(s).split(/[^a-z0-9]+/).filter(t => t.length >= 2);
 
 /** Cle d'egalite : memes mots, dans n'importe quel ordre, sans accents ni casse. */
 export const nameKey = (s: string) => nameTokens(s).sort().join(' ');
 
-/** Recherche pendant la saisie : chaque mot tape doit commencer un mot du nom (ou du matricule). */
-export function searchEmployees(list: Employee[], query: string, max = 12): Employee[] {
+/** Recherche pendant la saisie : chaque mot tape doit commencer un mot du nom. */
+export function searchEmployees(list: Employee[], query: string, max = 12, withMatricule = false): Employee[] {
   const q = nameTokens(query);
   if (!q.length) return [];
   const scored: Array<{ e: Employee; score: number }> = [];
   for (const e of list) {
-    const toks = [...nameTokens(e.name), ...(e.matricule ? [fold(String(e.matricule))] : [])];
+    const toks = [...nameTokens(e.name), ...(withMatricule && e.matricule ? [fold(String(e.matricule))] : [])];
     let score = 0;
     const ok = q.every(w => {
       const exact = toks.includes(w);

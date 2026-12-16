@@ -122,7 +122,7 @@ const HolderStaffMatch: React.FC<Props> = ({ assets, currentUser }) => {
           {unmatched.length > 0 && (
             <div className="mt-4">
               <button onClick={() => setShowUnmatched(s => !s)} className="text-sm text-edc-blue font-semibold flex items-center gap-1">
-                <AlertTriangle size={14} className="text-amber-500" /> {unmatched.length} détenteur(s) sans correspondance (sites, structures, agents absents du fichier)
+                <AlertTriangle size={14} className="text-amber-500" /> {unmatched.length} détenteur(s) sans correspondance (portes, lieux, agents absents du fichier)
                 {showUnmatched ? ' — masquer' : ' — afficher'}
               </button>
               {showUnmatched && <div className="space-y-2 mt-2">{unmatched.map(renderRow)}</div>}

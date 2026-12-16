@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, UserPlus, X } from 'lucide-react';
+import { UserPlus, X, DoorOpen } from 'lucide-react';
 import { useEmployees, saveEmployee } from '../../services/employeeService';
 import { searchEmployees, exactEmployee } from '../../utils/staff';
 import { User } from '../../types';
@@ -16,7 +16,9 @@ interface HolderSelectProps {
 
 /**
  * Champ Detenteur : suggestions du referentiel du personnel pendant la saisie.
- * Seul un nom de la liste peut etre retenu ; l'administrateur peut ajouter un nouvel agent.
+ * - un agent se choisit dans la liste (pas de nom de personne saisi librement) ;
+ * - quand le bien n'a pas de detenteur, on saisit librement un numero de porte ou un lieu ;
+ * - l'administrateur peut ajouter un nouvel agent au personnel.
  */
 const HolderSelect: React.FC<HolderSelectProps> = ({ value, onChange, user, readOnly, id }) => {
   const toast = useToast();
@@ -38,9 +40,13 @@ const HolderSelect: React.FC<HolderSelectProps> = ({ value, onChange, user, read
 
   const results = useMemo(() => searchEmployees(employees, text), [employees, text]);
   const typedIsKnown = Boolean(exactEmployee(employees, text));
-  const canAdd = isAdmin && text.trim().length >= 3 && !typedIsKnown;
-  const optionCount = results.length + (canAdd ? 1 : 0);
-  const valueKnown = !value || noReferential || Boolean(exactEmployee(employees, value));
+  const typed = text.trim();
+  const canFree = typed.length > 0 && !typedIsKnown;               // porte ou lieu
+  const canAdd = isAdmin && typed.length >= 3 && !typedIsKnown && !/^\d/.test(typed);
+  const freeIdx = results.length;                                  // position de l'option porte / lieu
+  const addIdx = results.length + (canFree ? 1 : 0);
+  const optionCount = addIdx + (canAdd ? 1 : 0);
+  const valueIsPlace = Boolean(value) && !noReferential && !exactEmployee(employees, value);
 
   useEffect(() => { setActive(0); }, [text]);
 
@@ -61,6 +67,7 @@ const HolderSelect: React.FC<HolderSelectProps> = ({ value, onChange, user, read
   }, [open]);
 
   const choose = (name: string) => { onChange(name); setText(name); setOpen(false); };
+  const chooseFree = () => choose(typed.replace(/\s+/g, ' '));
 
   const addNew = async () => {
     const name = text.trim();
@@ -85,10 +92,11 @@ const HolderSelect: React.FC<HolderSelectProps> = ({ value, onChange, user, read
     if (text.trim() === '') { if (value) onChange(''); return; }
     const exact = exactEmployee(employees, text);
     if (exact) { if (exact.name !== value) onChange(exact.name); setText(exact.name); return; }
-    if (text !== value) {
-      setText(value || '');
-      toast.warning('Choisissez le détenteur dans la liste proposée.');
-    }
+    if (text === value) return;
+    // Aucun agent ne correspond : c'est un numero de porte ou un lieu, saisie libre acceptee
+    if (!results.length) { chooseFree(); return; }
+    setText(value || '');
+    toast.warning("Choisissez un agent dans la liste, ou l'option « Porte / lieu ».");
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -98,7 +106,9 @@ const HolderSelect: React.FC<HolderSelectProps> = ({ value, onChange, user, read
     else if (e.key === 'Enter') {
       e.preventDefault();
       if (active < results.length) { if (results[active]) choose(results[active].name); }
-      else if (canAdd) addNew();
+      else if (active === freeIdx && canFree) chooseFree();
+      else if (active === addIdx && canAdd) addNew();
+      else if (!results.length && canFree) chooseFree();
     } else if (e.key === 'Escape') { setOpen(false); setText(value || ''); }
   };
 
@@ -110,7 +120,7 @@ const HolderSelect: React.FC<HolderSelectProps> = ({ value, onChange, user, read
     <div className="relative">
       <div className="relative">
         <input ref={inputRef} id={id} type="text" value={text} autoComplete="off"
-          placeholder={noReferential ? 'Nom du détenteur' : 'Tapez un nom ou un matricule...'}
+          placeholder={noReferential ? 'Nom, numéro de porte ou lieu' : 'Tapez un nom, un numéro de porte ou un lieu...'}
           role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
           onChange={e => { setText(e.target.value); setOpen(!noReferential && e.target.value.trim().length > 0); }}
           onFocus={() => { if (!noReferential && text.trim() && text !== value) setOpen(true); }}
@@ -122,9 +132,9 @@ const HolderSelect: React.FC<HolderSelectProps> = ({ value, onChange, user, read
         )}
       </div>
 
-      {!valueKnown && (
-        <p className="mt-1 text-xs text-amber-700 flex items-center gap-1">
-          <AlertTriangle size={12} /> Détenteur absent du référentiel du personnel.
+      {valueIsPlace && (
+        <p className="mt-1 text-xs text-gray-500 flex items-center gap-1">
+          <DoorOpen size={12} /> Porte ou lieu (pas un agent du personnel).
         </p>
       )}
       {noReferential && (
@@ -141,22 +151,21 @@ const HolderSelect: React.FC<HolderSelectProps> = ({ value, onChange, user, read
                 onMouseEnter={() => setActive(i)} onMouseDown={ev => { ev.preventDefault(); choose(e.name); }}
                 className={`cursor-pointer px-3 py-1.5 ${i === active ? 'bg-blue-50' : ''}`}>
                 <span className="block text-gray-800">{e.name}</span>
-                {(e.unit || e.matricule) && (
-                  <span className="block text-[11px] text-gray-500 truncate">
-                    {e.matricule ? `Mat. ${e.matricule}` : ''}{e.matricule && e.unit ? ' · ' : ''}{e.unit || ''}
-                  </span>
-                )}
+                {e.unit && <span className="block text-[11px] text-gray-500 truncate">{e.unit}</span>}
               </li>
             ))}
-            {!results.length && !canAdd && (
-              <li className="px-3 py-3 text-gray-500 text-center">
-                Aucun agent trouvé.{!isAdmin && ' Demandez à un administrateur de l’ajouter.'}
+            {canFree && (
+              <li role="option" aria-selected={false}
+                onMouseEnter={() => setActive(freeIdx)} onMouseDown={ev => { ev.preventDefault(); chooseFree(); }}
+                className={`cursor-pointer px-3 py-2 ${results.length ? 'border-t' : ''} text-gray-700 flex items-center gap-2 ${active === freeIdx ? 'bg-blue-50' : ''}`}>
+                <DoorOpen size={14} className="text-gray-500" />
+                <span>Porte / lieu : <strong>« {typed} »</strong></span>
               </li>
             )}
             {canAdd && (
               <li role="option" aria-selected={false}
-                onMouseEnter={() => setActive(results.length)} onMouseDown={ev => { ev.preventDefault(); if (!adding) addNew(); }}
-                className={`cursor-pointer px-3 py-2 border-t text-edc-blue flex items-center gap-2 ${active === results.length ? 'bg-blue-50' : ''}`}>
+                onMouseEnter={() => setActive(addIdx)} onMouseDown={ev => { ev.preventDefault(); if (!adding) addNew(); }}
+                className={`cursor-pointer px-3 py-2 border-t text-edc-blue flex items-center gap-2 ${active === addIdx ? 'bg-blue-50' : ''}`}>
                 <UserPlus size={14} /> {adding ? 'Ajout en cours...' : <>Ajouter « {text.trim()} » au personnel</>}
               </li>
             )}

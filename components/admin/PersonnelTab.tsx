@@ -25,7 +25,7 @@ const PersonnelTab: React.FC<Props> = ({ currentUser }) => {
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const list = useMemo(() => (search.trim() ? searchEmployees(employees, search, 500) : employees), [employees, search]);
+  const list = useMemo(() => (search.trim() ? searchEmployees(employees, search, 500, true) : employees), [employees, search]);
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
